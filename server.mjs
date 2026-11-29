@@ -9,6 +9,7 @@ import { spawn } from 'node:child_process';
 import WebTorrent from 'webtorrent';
 import { createAddonSources, fetchAddonStreams } from './addons.mjs';
 import { torrentDescriptor } from './torrents.mjs';
+import { createPlaybackPriority } from './playback-priority.mjs';
 import { locales, languageCode, translation, downloadText } from './i18n.mjs';
 import { renderDashboard, renderGuide, renderDownloadControl } from './ui.mjs';
 
@@ -40,6 +41,7 @@ export async function createService(config, options = {}) {
   const addonSources = await createAddonSources({ ...config, stateDir }, options.addons);
   const client = options.client || new WebTorrent({ utp: false, natUpnp: false, natPmp: false, maxConns: 80, uploadLimit: 1048576, seedOutgoingConnections: false });
   client.on('error', error => console.error('BitTorrent:', error.message));
+  const priority = createPlaybackPriority(options.playbackGraceMs);
   const entries = new Map();
   const jobs = new Map();
   let saving = Promise.resolve();
@@ -99,6 +101,7 @@ export async function createService(config, options = {}) {
       const announce = [...new Set([...(descriptor.private ? [] : config.defaultTrackers || []), ...(descriptor.sources || []).filter(source => /^tracker:(https?|udp|wss?):\/\//.test(source)).map(source => source.slice(8))])];
       const torrent = client.add(torrentId, { path: join(cacheDir, hash), deselect: true, announce, urlList: descriptor.webSeeds, private: descriptor.private, strategy: 'sequential', destroyStoreOnDestroy: false });
       entry.torrent = torrent;
+      entry.watchPlayback = priority.attach(torrent, hash);
       torrent.on('error', error => {
         for (const job of jobs.values()) if (job.infoHash === hash) { job.status = 'error'; job.error = error.message; }
         entries.delete(hash);
@@ -154,7 +157,7 @@ export async function createService(config, options = {}) {
     void result.finally(() => { if (torrentLocks.get(hash) === result) torrentLocks.delete(hash); }).catch(() => {});
     return result;
   };
-  const selectFile = (descriptor, download, reading = false) => serializeTorrent(descriptor.infoHash.toLowerCase(), async () => {
+  const selectFile = (descriptor, download, playback) => serializeTorrent(descriptor.infoHash.toLowerCase(), async () => {
     const entry = await getEntry(descriptor);
     const operation = selection.then(async () => {
       entry.lastAccess = Date.now();
@@ -164,19 +167,40 @@ export async function createService(config, options = {}) {
         : torrent.files[descriptor.fileIdx];
       if (!file || file.length === 0 || !mediaType(file.name)) throw fault(404, 'missingVideo');
       const fileIdx = torrent.files.indexOf(file);
+      let finishPlayback;
       if (download) {
         const key = `${entry.infoHash}:${fileIdx}`;
         const existing = jobs.get(key);
         if (!existing) await evict(file.length, entry.infoHash);
         else if (!file.done && await freeSpace() < config.minFreeBytes) throw fault(507, 'noDisk');
+        if (playback) {
+          const { response, range } = playback;
+          if (response.destroyed) return { entry, file };
+          const releasePriority = entry.watchPlayback(file, range);
+          entry.readers++;
+          let finished = false;
+          finishPlayback = () => {
+            if (finished) return;
+            finished = true;
+            response.off('close', finishPlayback);
+            releasePriority();
+            entry.readers--;
+            entry.lastAccess = Date.now();
+          };
+          response.once('close', finishPlayback);
+        }
         const job = { ...existing, ...descriptor, infoHash: entry.infoHash, fileIdx, filename: file.name, path: join(cacheDir, entry.infoHash, file.path), length: file.length, lastAccess: Date.now(), error: undefined, status: file.done ? 'complete' : 'downloading' };
-        jobs.set(key, job);
-        if (!entry.selected.has(fileIdx)) { file.select(); entry.selected.add(fileIdx); }
-        updateSleep();
-        await persist();
+        try {
+          jobs.set(key, job);
+          if (!entry.selected.has(fileIdx)) { file.select(); entry.selected.add(fileIdx); }
+          updateSleep();
+          await persist();
+        } catch (error) {
+          finishPlayback?.();
+          throw error;
+        }
       }
-      if (reading) entry.readers++;
-      return { entry, file };
+      return { entry, file, finishPlayback };
     });
     selection = operation.catch(() => {});
     return operation;
@@ -324,16 +348,16 @@ export async function createService(config, options = {}) {
         // media-src to fetch their video; all other content defaults to none.
         res.setHeader('Content-Security-Policy', "sandbox; default-src 'none'; media-src 'self'");
         const descriptor = decode(path[2]);
-        let { entry, file } = await selectFile(descriptor, false);
+        let { file } = await selectFile(descriptor, false);
         let range;
         try { range = byteRange(req.headers.range, file.length); }
         catch (error) { res.setHeader('Content-Range', `bytes */${file.length}`); throw error; }
         if (res.destroyed) return;
-        let reserved = false;
+        let finishPlayback;
         try {
           if (req.method === 'GET') {
-            ({ entry, file } = await selectFile(descriptor, true, true));
-            reserved = true;
+            ({ file, finishPlayback } = await selectFile(descriptor, true, { response: res, range }));
+            if (res.destroyed) return;
           }
           res.setHeader('Content-Type', mediaType(file.name));
           res.setHeader('Accept-Ranges', 'bytes');
@@ -358,7 +382,7 @@ export async function createService(config, options = {}) {
             })()), res);
           } catch (error) { if (!res.destroyed) throw error; }
           finally { res.off('close', stop); reader.destroy(); }
-        } finally { if (reserved) { entry.readers--; entry.lastAccess = Date.now(); } }
+        } finally { finishPlayback?.(); }
         return;
       }
       if (path.length === 1 || path[1] === 'configure' || path[1] === 'guide') {
@@ -421,6 +445,7 @@ export async function createService(config, options = {}) {
     await addonSources.close();
     server.closeAllConnections();
     await new Promise(done => server.close(done));
+    priority.close();
     await new Promise(done => client.destroy(done));
     await saving;
   } };

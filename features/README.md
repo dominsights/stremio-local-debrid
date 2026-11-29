@@ -11,6 +11,7 @@ The demo's acceptance-spec pattern uses this project's existing features/ organi
 | M4: metadata storage accounting | Planned; not started | [M4](security-hardening/M4.md) |
 | M5: integrated verification | Planned; depends on earlier milestones | [M5](security-hardening/M5.md) |
 | Manual download controls | Implemented; user confirmed production/form fix; verification limitations recorded | [Spec](download-controls/spec.md) |
+| Playback download priority | Implemented and verified over local HTTP and WebTorrent and in Stremio Desktop on Windows. | [Spec](playback-download-priority/spec.md) |
 | Dashboard table layout | Implemented; local Edge verification passed | [Spec](dashboard-layout/spec.md) |
 | Codex development workflow | Implemented; check results and protected-directory installation gap recorded | [Spec](codex-workflow/spec.md) |
 
