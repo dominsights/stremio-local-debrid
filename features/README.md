@@ -11,7 +11,7 @@ The demo's acceptance-spec pattern uses this project's existing features/ organi
 | M4: metadata storage accounting | Planned; not started | [M4](security-hardening/M4.md) |
 | M5: integrated verification | Planned; depends on earlier milestones | [M5](security-hardening/M5.md) |
 | Manual download controls | Implemented; user confirmed production/form fix; verification limitations recorded | [Spec](download-controls/spec.md) |
-| Dashboard table layout | Deferred by user; spec only | [Spec](dashboard-layout/spec.md) |
+| Dashboard table layout | Implemented; local Edge verification passed | [Spec](dashboard-layout/spec.md) |
 | Codex development workflow | Implemented; check results and protected-directory installation gap recorded | [Spec](codex-workflow/spec.md) |
 
 Start new work with [_template.md](_template.md). See [the development guide](../docs/DEVELOPMENT.md) for implementation/review prompts, commands and artifact boundaries.

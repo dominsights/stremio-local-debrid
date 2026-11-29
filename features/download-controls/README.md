@@ -6,7 +6,7 @@ Branch: `feature/download-controls`. Includes the existing M1 safe-media selecti
 
 ## Behavior
 
-The dashboard's **Stop download…** link opens a confirmation page listing every job belonging to that torrent. **Stop and keep files** removes the torrent from the running client, records unfinished jobs as stopped, saves progress and keeps media/metadata. Stopped jobs do not restart automatically; requesting playback resumes them. Complete jobs stay complete.
+The dashboard's **Stop download** link opens a confirmation page listing every job belonging to that torrent. **Stop and keep files** removes the torrent from the running client, records unfinished jobs as stopped, saves progress and keeps media/metadata. Stopped jobs do not restart automatically; requesting playback resumes them. Complete jobs stay complete.
 
 **Stop and delete files** removes the torrent's entire managed cache directory, metadata and job records, releasing its cache reservation. This is torrent-wide because files can share pieces. Other torrents are untouched. Any active playback reader for that torrent blocks both operations with HTTP 409; close playback on every device first. Stopping the video alone still leaves downloads running unless you explicitly use these controls.
 
@@ -29,7 +29,7 @@ Controls are provided in English and Portuguese; other locales use English for t
 
 Manual checkpoint (staging first):
 
-1. Play a test video, then close playback. Open the private dashboard, choose Stop download…, and verify the affected filename(s).
+1. Play a test video, then close playback. Open the private dashboard, choose **Stop download**, and verify the affected filename(s).
 2. Choose Stop and keep files. Confirm Stopped, retained progress and unchanged cache reservation. Restart staging; it must stay stopped. Play the video again; it must resume and seek correctly.
 3. While playback is active, try both actions: each must be rejected without interrupting the video.
 4. Close playback, choose Stop and delete files, and verify the row/reservation disappears. Check another torrent remains available.

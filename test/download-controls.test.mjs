@@ -64,7 +64,17 @@ test('stopping retains real partial files and progress across restart, then play
   await f.play();
   await f.play(1);
   const dashboard = await (await fetch(`${f.base()}/`)).text();
-  assert.ok(dashboard.includes('Stop download…'));
+  const rows = [...dashboard.matchAll(/<tr\b[^>]*>(.*?)<\/tr>/g)].map(match => match[1]);
+  const filenames = ['one.mp4', 'two.mp4'];
+  const ids = filenames.map(filename => {
+    const row = rows.find(row => row.includes('<bdi>' + filename + '</bdi>'));
+    assert.ok(row, filename);
+    const filenameId = /<td\b[^>]* id="([^"]+)"/.exec(row)?.[1];
+    assert.ok(filenameId);
+    assert.ok(row.includes(`<a href="${f.control()}" aria-describedby="${filenameId}">Stop download</a>`), filename);
+    return filenameId;
+  });
+  assert.equal(new Set(ids).size, filenames.length);
   const { html } = await f.form();
   assert.ok(html.includes('one.mp4') && html.includes('two.mp4'));
   assert.ok(html.includes('Stop and keep files') && html.includes('Stop and delete files'));
