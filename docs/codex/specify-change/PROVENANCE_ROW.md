@@ -1,0 +1,1 @@
+| OpenAI Codex GPT-6.2 | dominsights | 2026-11-29T14:24:51Z | Project instructions, feature index and spec template, development guide and implementation skill | Create an interview-first specification skill that hands off to implement-change | https://github.com/dominsights | `4a0c9fca9443d08347cc55a8bfd3f0e3b2c7938eacdad880f18740ba701f65b7` |

@@ -11,3 +11,5 @@ Stremio Local Debrid is maintained by [Origami Ltd](https://github.com/origami-l
 The project is independent of Stremio and is not an official Stremio service. Dependency distributions retain their own license notices in their packages.
 
 Automated initial implementation of [stremio-local-debrid](https://github.com/origami-ltd/stremio-local-debrid) is recorded on the designated proof-of-usage branch. Provenance hash: `314eb09cc117162bc2facd85d9fa41358a96c8afe27e4847257b6970619cbc05`.
+
+The `specify-change` skill builds on [Stremio Local Debrid](https://github.com/origami-ltd/stremio-local-debrid) under MIT-PoU. Its [matching usage record](docs/codex/specify-change/PROVENANCE_ROW.md) is prepared for upstream submission. Provenance SHA-256 `4a0c9fca9443d08347cc55a8bfd3f0e3b2c7938eacdad880f18740ba701f65b7`.
